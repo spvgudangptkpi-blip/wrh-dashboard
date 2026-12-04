@@ -63,7 +63,7 @@
     try {
       const sep = url.includes('?') ? '&' : '?';
       const res = await fetch(url + sep + '_t=' + Date.now(), {cache: 'no-store'});
-      if (!res.ok) throw new Error('The sheet link answered ' + res.status + '.');
+      if (!res.ok) throw new Error('Google answered ' + res.status + '. Check the sheet is shared as "Anyone with the link can view".');
       const bytes = new Uint8Array(await res.arrayBuffer());
       const out = await fn({bytes});
       const rows = Array.isArray(out) ? out : out.rows;

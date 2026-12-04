@@ -1,19 +1,16 @@
 # WRH Dashboard
 
 Static dashboard (GitHub Pages) for the warehouse: SO Breakdown and Space Occupancy.
-It reads two Google Sheets straight from their "Publish to web" links, every 5 minutes and on Refresh.
+It reads two Google Sheets straight from Google, every 5 minutes and on Refresh.
 
-## Set the sheet links
+## Sheet access
 
-In Google Sheets: **File → Share → Publish to web**.
+Both sheets are shared as **Anyone with the link can view**, and `config.js` points at their export links:
+the WRH - Dashboard sheet as CSV (first tab, Source Transit) and CBM Project Warehouse as a whole Excel file.
+The page reads them again every 5 minutes and on Refresh, so edits in the sheets show up by themselves.
+If Source Transit stops being the first tab, add `&gid=<tab id>` to `soUrl`.
 
-1. **WRH - Dashboard**: choose the tab **Source Transit**, format **Comma-separated values (.csv)**, Publish. Copy the link.
-2. **CBM Project Warehouse**: choose **Entire document**, format **Microsoft Excel (.xlsx)**, Publish. Copy the link.
-
-Put both links in `config.js` (`soUrl` and `spaceUrl`).
-To try links without editing: `index.html?so=<link 1>&space=<link 2>`.
-
-Anyone with a published link can read that sheet's data.
+To try other links without editing: `index.html?so=<link 1>&space=<link 2>`.
 
 ## Files
 
