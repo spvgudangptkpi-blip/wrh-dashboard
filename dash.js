@@ -62,7 +62,9 @@
     schedule();
     try {
       const sep = url.includes('?') ? '&' : '?';
-      const res = await fetch(url + sep + '_t=' + Date.now(), {cache: 'no-store'});
+      let res;
+      try { res = await fetch(url + sep + '_t=' + Date.now(), {cache: 'no-store'}); }
+      catch (e) { throw new Error('Google refused the request. Check the sheet is shared as "Anyone with the link can view".'); }
       if (!res.ok) throw new Error('Google answered ' + res.status + '. Check the sheet is shared as "Anyone with the link can view".');
       const bytes = new Uint8Array(await res.arrayBuffer());
       const out = await fn({bytes});
