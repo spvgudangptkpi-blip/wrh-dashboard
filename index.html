@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>WRH Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>
+/* Dark control-panel look from the reference: near-black ground, charcoal rounded tiles, one orange accent. */
+.wrh {
+  --w-bg: #0c0c0e; --w-tile: #18181b; --w-tile-2: #212125; --w-line: #2c2c31;
+  --w-fg: #f1f1f3; --w-muted: #8d8d96; --w-accent: #ff6b45; --w-accent-ink: #1a0d08;
+  --w-ok: #2fbf71; --w-warn: #f2b84b; --w-bad: #ff5a5f;
+  --w-font: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark;
+  background: var(--w-bg); color: var(--w-fg); font-family: var(--w-font);
+  padding: 28px max(16px, 3vw) 40px; display: grid; gap: 18px; min-height: 100%;
+  border-radius: 0;
+}
+.wrh * { box-sizing: border-box; }
+.wrh-head { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; justify-content: space-between; }
+.wrh-head h1 { margin: 0; font-size: clamp(22px, 3vw, 30px); font-weight: 600; letter-spacing: -0.01em; }
+.wrh-head p { margin: 6px 0 0; color: var(--w-muted); font-size: 14px; max-width: 60ch; }
+.wrh-head p b { color: var(--w-fg); font-weight: 600; }
+.wrh-pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: var(--w-tile); border: 1px solid var(--w-line); color: var(--w-muted); font-size: 12px; white-space: nowrap; }
+.wrh-headr { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.wrh-refresh { padding: 6px 14px; font-size: 12px; }
+.wrh-refresh[disabled] { opacity: .5; cursor: progress; }
+.wrh-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--w-ok); flex: none; }
+.wrh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; align-items: start; }
+.wrh-tile { background: var(--w-tile); border: 1px solid var(--w-line); border-radius: 22px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.wrh-tile h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.wrh-tile .wrh-sub { margin: -8px 0 0; font-size: 12px; color: var(--w-muted); }
+.wrh-list { display: grid; gap: 8px; }
+.wrh-row {
+  all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 14px; background: var(--w-tile-2); border: 1px solid transparent; font: inherit; font-size: 13px; color: var(--w-fg);
+}
+.wrh-row:hover { border-color: var(--w-line); }
+.wrh-row:focus-visible, .wrh-chip:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 2px; }
+.wrh-row .lbl { flex: 1; min-width: 0; }
+.wrh-row .lbl small { display: block; color: var(--w-muted); font-size: 11px; margin-top: 2px; }
+.wrh-row.is-on { border-color: var(--w-accent); box-shadow: 0 0 18px -6px var(--w-accent); }
+.wrh-row.is-main { background: color-mix(in srgb, var(--w-accent) 10%, var(--w-tile-2)); }
+.wrh-n { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; min-width: 2.2em; text-align: right; }
+.wrh-row.is-main .wrh-n { color: var(--w-accent); }
+.wrh-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.wrh-chip {
+  all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 500;
+  border: 1px solid var(--w-accent); color: var(--w-accent); background: transparent;
+}
+.wrh-chip.is-zero { border-color: var(--w-line); color: var(--w-muted); }
+.wrh-chip.is-on { background: var(--w-accent); color: var(--w-accent-ink); border-color: var(--w-accent); box-shadow: 0 6px 20px -8px var(--w-accent); }
+.wrh-chip .wrh-c { font-variant-numeric: tabular-nums; }
+.wrh-detail { gap: 12px; }
+.wrh-detail-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.wrh-detail-head h2 { font-size: 17px; }
+.wrh-detail-head h2 .wrh-accent { color: var(--w-accent); }
+.wrh-search { display: flex; align-items: center; gap: 8px; background: var(--w-tile-2); border: 1px solid var(--w-line); border-radius: 12px; padding: 0 12px; min-width: 0; flex: 0 1 280px; }
+.wrh-search:focus-within { border-color: var(--w-accent); }
+.wrh-search input { all: unset; flex: 1; min-width: 0; padding: 10px 0; font: inherit; font-size: 13px; color: var(--w-fg); }
+.wrh-search input::placeholder { color: var(--w-muted); }
+.wrh-search svg { flex: none; }
+.wrh-tablewrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--w-line); }
+.wrh-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 900px; }
+.wrh-table th { text-align: left; font-weight: 500; color: var(--w-muted); background: var(--w-tile-2); padding: 10px 12px; white-space: nowrap; font-size: 11.5px; letter-spacing: 0.02em; }
+.wrh-table td { padding: 10px 12px; border-top: 1px solid var(--w-line); vertical-align: top; }
+.wrh-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wrh-table td.mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wrh-table td.wrap { min-width: 180px; }
+.wrh-table td.muted { color: var(--w-muted); }
+.wrh-table tr:hover td { background: color-mix(in srgb, var(--w-accent) 5%, transparent); }
+.wrh-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--w-line); white-space: nowrap; }
+.wrh-tag.after { border-color: var(--w-warn); color: var(--w-warn); }
+.wrh-tag.before { border-color: var(--w-ok); color: var(--w-ok); }
+.wrh-tag.close { border-color: var(--w-bad); color: var(--w-bad); }
+.wrh-empty { padding: 28px 12px; text-align: center; color: var(--w-muted); }
+.wrh-sec { display: flex; align-items: center; gap: 12px; margin: 10px 0 -4px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+.wrh-secn { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--w-accent); color: var(--w-accent-ink); font-size: 14px; font-weight: 600; }
+.wrh-overall { grid-template-columns: auto 1fr; align-items: center; gap: 18px 24px; }
+.wrh-overall .big { font-size: clamp(34px, 6vw, 48px); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--w-accent); }
+.wrh-overall .meta { display: grid; gap: 8px; min-width: 0; }
+.wrh-overall .meta p { margin: 0; font-size: 13px; color: var(--w-muted); }
+.wrh-overall .meta b { color: var(--w-fg); font-weight: 600; }
+.wrh-bar { position: relative; height: 10px; border-radius: 999px; background: var(--w-tile-2); overflow: hidden; }
+.wrh-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--w-accent); }
+.wrh-bar.over > i { background: var(--w-bad); }
+.wrh-bar.high > i { background: var(--w-warn); }
+.wrh-stores { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.wrh-store {
+  all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 12px; padding: 16px; border-radius: 20px;
+  background: var(--w-tile); border: 1px solid var(--w-line); font: inherit; color: var(--w-fg); min-width: 0;
+}
+.wrh-store:hover { border-color: color-mix(in srgb, var(--w-accent) 45%, var(--w-line)); }
+.wrh-store:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 2px; }
+.wrh-store.is-on { border-color: var(--w-accent); box-shadow: 0 0 22px -8px var(--w-accent); }
+.wrh-store .top { display: flex; align-items: center; gap: 12px; }
+.wrh-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--w-tile-2); color: var(--w-accent); }
+.wrh-store.is-on .wrh-ico { background: var(--w-accent); color: var(--w-accent-ink); }
+.wrh-store .nm { font-size: 14px; font-weight: 600; line-height: 1.2; }
+.wrh-store .kind { display: block; font-size: 11px; color: var(--w-muted); font-weight: 400; margin-top: 2px; }
+.wrh-store .pct { font-size: 28px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.wrh-store .pct.over { color: var(--w-bad); }
+.wrh-store .pct.high { color: var(--w-warn); }
+.wrh-store .sub { font-size: 11.5px; color: var(--w-muted); font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.wrh-store .brands { font-size: 11.5px; color: var(--w-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wrh-share { display: flex; align-items: center; gap: 8px; min-width: 140px; }
+.wrh-share .wrh-bar { flex: 1; height: 6px; }
+.wrh-share span { font-variant-numeric: tabular-nums; min-width: 3.4em; text-align: right; }
+.wrh-table.space { min-width: 640px; }
+.wrh-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: var(--w-muted); }
+.wrh-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.wrh-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.wrh-ov {
+  all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 14px; align-content: start; padding: 20px; border-radius: 22px;
+  background: var(--w-tile); border: 1px solid var(--w-line); font: inherit; color: var(--w-fg); min-width: 0;
+}
+.wrh-ov:hover { border-color: color-mix(in srgb, var(--w-accent) 45%, var(--w-line)); }
+.wrh-ov:focus-visible { outline: 2px solid var(--w-accent); outline-offset: 2px; }
+.wrh-ov.is-on { border-color: var(--w-accent); box-shadow: 0 0 26px -10px var(--w-accent); }
+.wrh-ov .hd { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; }
+.wrh-ov .hd .go { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--w-accent); white-space: nowrap; }
+.wrh-ov .hero { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.wrh-ov .hero .num { font-size: 44px; font-weight: 600; line-height: 1; color: var(--w-accent); font-variant-numeric: tabular-nums; }
+.wrh-ov .hero .cap { font-size: 13px; color: var(--w-muted); }
+.wrh-ov .hero .cap b { color: var(--w-fg); font-weight: 600; }
+.wrh-mini { display: grid; gap: 6px; }
+.wrh-mini .r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 12.5px; padding: 7px 10px; border-radius: 10px; background: var(--w-tile-2); }
+.wrh-mini .r b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.wrh-mini.bars .r { grid-template-columns: 7.5em minmax(0, 1fr) 3.6em; }
+.wrh-mini.bars .wrh-bar { height: 6px; }
+.wrh-mini.bars .p { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.wrh-mini.bars .p.over { color: var(--w-bad); } .wrh-mini.bars .p.high { color: var(--w-warn); }
+.wrh-mini .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wrh-section { display: grid; gap: 18px; }
+.wrh-section[hidden] { display: none; }
+.wrh-foot { color: var(--w-muted); font-size: 11.5px; }
+@media (max-width: 520px) { .wrh { padding-top: 20px; } .wrh-tile { padding: 16px; border-radius: 18px; } }
+html, body { margin: 0; background: #0c0c0e; min-height: 100%; }
+.dash-skeleton { opacity: .45; }
+.wrh-err { margin: 0; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--w-bad); color: var(--w-fg); background: color-mix(in srgb, var(--w-bad) 12%, var(--w-tile)); font-size: 13px; }
+.wrh-err[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="wrh">
+  <header class="wrh-head" id="top">
+    <div>
+      <h1>WRH Dashboard</h1>
+      <p>Every section at a glance. Click a card to open its details.</p>
+    </div>
+    <div class="wrh-headr">
+      <span class="wrh-pill"><span class="wrh-dot"></span><span data-draw="freshness">—</span></span>
+      <button class="wrh-chip wrh-refresh" id="wrh-refresh" type="button">Refresh</button>
+    </div>
+  </header>
+  <p class="wrh-err" data-draw="errors" hidden role="status"></p>
+
+  <nav class="wrh-overview" id="overview" aria-label="Sections">
+    <button class="wrh-ov" type="button" data-open="sec-so" aria-controls="sec-so">
+      <span class="hd"><span class="wrh-secn">1</span>SO Breakdown<span class="go">Open details →</span></span>
+      <span class="hero"><span class="num" data-draw="stat" data-k="ready" data-source="status_breakdown" data-field="n" data-where="key=ready">—</span><span class="cap">SOs ready to process, of <b data-draw="stat" data-k="waiting" data-source="status_breakdown" data-field="n" data-where="key=waiting">—</b> waiting</span></span>
+      <span class="wrh-mini">
+        <span class="r"><span class="nm">Pengajuan Tutup Tapi Belum Ditutup</span><b data-draw="stat" data-k="req_close" data-source="status_breakdown" data-field="n" data-where="key=req_close">—</b></span>
+        <span class="r"><span class="nm">SO Masuk Setelah Cut Off</span><b data-draw="stat" data-k="after_cutoff" data-source="status_breakdown" data-field="n" data-where="key=after_cutoff">—</b></span>
+        <span class="r"><span class="nm">Belum Approve</span><b data-draw="stat" data-k="not_approved" data-source="status_breakdown" data-field="n" data-where="key=not_approved">—</b></span>
+      </span>
+    </button>
+    <button class="wrh-ov" type="button" data-open="sec-space" aria-controls="sec-space">
+      <span class="hd"><span class="wrh-secn">2</span>Space Occupancy<span class="go">Open details →</span></span>
+      <span class="hero"><span class="num" data-draw="space_overall_pct" data-source="space" data-field="pct" data-where="kind=overall">—</span><span class="cap">full overall (excl. CT I) · <b data-draw="space_alert">—</b></span></span>
+      <span class="wrh-mini bars" data-draw="space_mini" data-source="space"></span>
+    </button>
+  </nav>
+
+  <section class="wrh-section" id="sec-so">
+  <h2 class="wrh-sec" id="so-breakdown"><span class="wrh-secn">1</span>SO Breakdown</h2>
+
+  <div class="wrh-grid">
+    <section class="wrh-tile" id="status">
+      <h2>Breakdown Status SO</h2>
+      <p class="wrh-sub">All SOs with status "Menunggu diproses"</p>
+      <div class="wrh-list">
+        <button class="wrh-row" data-pick="status" data-k="waiting"><span class="lbl">Menunggu diproses<small>All waiting SOs</small></span><span class="wrh-n dash-skeleton" data-draw="stat" data-k="waiting" data-source="status_breakdown" data-field="n" data-where="key=waiting">—</span></button>
+        <button class="wrh-row" data-pick="status" data-k="req_close"><span class="lbl">Pengajuan Tutup Tapi Belum Ditutup<small>Close requested, still open</small></span><span class="wrh-n dash-skeleton" data-draw="stat" data-k="req_close" data-source="status_breakdown" data-field="n" data-where="key=req_close">—</span></button>
+        <button class="wrh-row" data-pick="status" data-k="after_cutoff"><span class="lbl">SO Masuk Setelah Cut Off<small>Not in today's SO list</small></span><span class="wrh-n dash-skeleton" data-draw="stat" data-k="after_cutoff" data-source="status_breakdown" data-field="n" data-where="key=after_cutoff">—</span></button>
+        <button class="wrh-row" data-pick="status" data-k="not_approved"><span class="lbl">Belum Approve<small>In the SO list, not approved yet</small></span><span class="wrh-n dash-skeleton" data-draw="stat" data-k="not_approved" data-source="status_breakdown" data-field="n" data-where="key=not_approved">—</span></button>
+        <button class="wrh-row is-main" data-pick="status" data-k="ready"><span class="lbl">SO Yang Bisa Diproses<small>Approved and no close request</small></span><span class="wrh-n dash-skeleton" data-draw="stat" data-k="ready" data-source="status_breakdown" data-field="n" data-where="key=ready">—</span></button>
+      </div>
+    </section>
+
+    <div class="wrh-list" style="gap:18px">
+      <section class="wrh-tile" id="by-category">
+        <h2>Ready to process, by category</h2>
+        <p class="wrh-sub">SO Yang Bisa Diproses split by Cat</p>
+        <div class="wrh-chips">
+          <button class="wrh-chip" data-pick="category" data-k="Ch Jantho">Ch Jantho <span class="wrh-c" data-draw="cnt" data-of="category" data-k="Ch Jantho" data-source="by_category" data-field="n" data-where="category=Ch Jantho">—</span></button>
+          <button class="wrh-chip" data-pick="category" data-k="Ch SBG">Ch SBG <span class="wrh-c" data-draw="cnt" data-of="category" data-k="Ch SBG" data-source="by_category" data-field="n" data-where="category=Ch SBG">—</span></button>
+          <button class="wrh-chip" data-pick="category" data-k="Ch PDJ">Ch PDJ <span class="wrh-c" data-draw="cnt" data-of="category" data-k="Ch PDJ" data-source="by_category" data-field="n" data-where="category=Ch PDJ">—</span></button>
+          <button class="wrh-chip" data-pick="category" data-k="Ch SGL">Ch SGL <span class="wrh-c" data-draw="cnt" data-of="category" data-k="Ch SGL" data-source="by_category" data-field="n" data-where="category=Ch SGL">—</span></button>
+          <button class="wrh-chip" data-pick="category" data-k="Ch MBO">Ch MBO <span class="wrh-c" data-draw="cnt" data-of="category" data-k="Ch MBO" data-source="by_category" data-field="n" data-where="category=Ch MBO">—</span></button>
+          <button class="wrh-chip" data-pick="category" data-k="HORECA">HORECA <span class="wrh-c" data-draw="cnt" data-of="category" data-k="HORECA" data-source="by_category" data-field="n" data-where="category=HORECA">—</span></button>
+          <button class="wrh-chip" data-pick="category" data-k="MT/GT/KIOS">MT/GT/KIOS <span class="wrh-c" data-draw="cnt" data-of="category" data-k="MT/GT/KIOS" data-source="by_category" data-field="n" data-where="category=MT/GT/KIOS">—</span></button>
+        </div>
+      </section>
+
+      <section class="wrh-tile" id="by-gudang">
+        <h2>Ready to process, by gudang</h2>
+        <p class="wrh-sub">SO Yang Bisa Diproses split by Gudang</p>
+        <div class="wrh-chips">
+          <button class="wrh-chip" data-pick="gudang" data-k="CS I">CS I <span class="wrh-c" data-draw="cnt" data-of="gudang" data-k="CS I" data-source="by_gudang" data-field="n" data-where="gudang=CS I">—</span></button>
+          <button class="wrh-chip" data-pick="gudang" data-k="CS IIA (Horeca)">CS IIA (Horeca) <span class="wrh-c" data-draw="cnt" data-of="gudang" data-k="CS IIA (Horeca)" data-source="by_gudang" data-field="n" data-where="gudang=CS IIA (Horeca)">—</span></button>
+          <button class="wrh-chip" data-pick="gudang" data-k="CS IIB (Kanzler)">CS IIB (Kanzler) <span class="wrh-c" data-draw="cnt" data-of="gudang" data-k="CS IIB (Kanzler)" data-source="by_gudang" data-field="n" data-where="gudang=CS IIB (Kanzler)">—</span></button>
+          <button class="wrh-chip" data-pick="gudang" data-k="CT I">CT I <span class="wrh-c" data-draw="cnt" data-of="gudang" data-k="CT I" data-source="by_gudang" data-field="n" data-where="gudang=CT I">—</span></button>
+          <button class="wrh-chip" data-pick="gudang" data-k="CT IIIA">CT IIIA <span class="wrh-c" data-draw="cnt" data-of="gudang" data-k="CT IIIA" data-source="by_gudang" data-field="n" data-where="gudang=CT IIIA">—</span></button>
+          <button class="wrh-chip" data-pick="gudang" data-k="CT IIIB">CT IIIB <span class="wrh-c" data-draw="cnt" data-of="gudang" data-k="CT IIIB" data-source="by_gudang" data-field="n" data-where="gudang=CT IIIB">—</span></button>
+          <button class="wrh-chip" data-pick="gudang" data-k="CT IV">CT IV <span class="wrh-c" data-draw="cnt" data-of="gudang" data-k="CT IV" data-source="by_gudang" data-field="n" data-where="gudang=CT IV">—</span></button>
+          <button class="wrh-chip" data-pick="gudang" data-k="CT V">CT V <span class="wrh-c" data-draw="cnt" data-of="gudang" data-k="CT V" data-source="by_gudang" data-field="n" data-where="gudang=CT V">—</span></button>
+          <button class="wrh-chip" data-pick="gudang" data-k="DRIED">DRIED <span class="wrh-c" data-draw="cnt" data-of="gudang" data-k="DRIED" data-source="by_gudang" data-field="n" data-where="gudang=DRIED">—</span></button>
+          <button class="wrh-chip" data-pick="gudang" data-k="YPT">YPT <span class="wrh-c" data-draw="cnt" data-of="gudang" data-k="YPT" data-source="by_gudang" data-field="n" data-where="gudang=YPT">—</span></button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section class="wrh-tile wrh-detail" id="so-list">
+    <div class="wrh-detail-head">
+      <h2 data-draw="detail_title">—</h2>
+      <label class="wrh-search" for="wrh-q">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:var(--w-muted)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input id="wrh-q" type="search" placeholder="Search SO No, customer, item" aria-label="Search SOs">
+      </label>
+    </div>
+    <div class="wrh-tablewrap">
+      <table class="wrh-table" data-source="so_waiting" data-row-key="so_no" data-fetchpriority="low">
+        <thead>
+          <tr>
+            <th data-field="so_no">SO No</th>
+            <th data-field="customer">Customer</th>
+            <th data-field="so_date">SO Date</th>
+            <th data-field="total">Total</th>
+            <th data-field="category">Cat</th>
+            <th data-field="area">Area</th>
+            <th data-field="pic">PIC</th>
+            <th data-field="gudang">Gudang</th>
+            <th data-field="item">Item</th>
+            <th data-field="cutoff">Cut-off</th>
+            <th data-field="req_close">Close req.</th>
+            <th data-field="remark">Remark</th>
+          </tr>
+        </thead>
+        <tbody data-draw="detail_rows"></tbody>
+      </table>
+    </div>
+    <p class="wrh-foot">Counts follow the formulas in the sheet's "Piv Table" tab. Total is in Rupiah.</p>
+  </section>
+
+  </section>
+
+  <section class="wrh-section" id="sec-space" hidden>
+  <h2 class="wrh-sec" id="space-occupancy"><span class="wrh-secn">2</span>Space Occupancy</h2>
+
+  <section class="wrh-tile wrh-overall" id="space-overall">
+    <div class="big" data-draw="space_overall_pct" data-source="space" data-field="pct" data-where="kind=overall">—</div>
+    <div class="meta">
+      <h2>Overall (Excl. CT I)</h2>
+      <div class="wrh-bar" data-draw="space_overall_bar"></div>
+      <p><b data-draw="space_overall_used" data-source="space" data-field="used_m3" data-where="kind=overall">—</b> m³ used of <b data-draw="space_overall_cap" data-source="space" data-field="capacity_m3" data-where="kind=overall">—</b> m³ usable space (80-85% rule).</p>
+      <div class="wrh-legend"><span><i style="background:var(--w-accent)"></i>Under 85%</span><span><i style="background:var(--w-warn)"></i>85-100%</span><span><i style="background:var(--w-bad)"></i>Over the limit</span></div>
+    </div>
+  </section>
+
+  <div class="wrh-stores" id="space-storages" data-draw="space_cards" data-source="space"></div>
+
+  <section class="wrh-tile wrh-detail" id="space-list">
+    <div class="wrh-detail-head">
+      <h2 data-draw="space_title">—</h2>
+    </div>
+    <div class="wrh-tablewrap">
+      <table class="wrh-table space" data-source="space" data-row-key="key" data-fetchpriority="low">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th data-field="item">Item</th>
+            <th data-field="multi">Stock</th>
+            <th data-field="used_m3">Volume (m³)</th>
+            <th data-field="share_pct">Share of this storage</th>
+          </tr>
+        </thead>
+        <tbody data-draw="space_rows"></tbody>
+      </table>
+    </div>
+    <p class="wrh-foot">From the "Space Occupancy" and "Raw Stock(!)" tabs of CBM Project Warehouse. Volume = stock × m³ per unit. Items without a size in the sheet are not counted.</p>
+  </section>
+  </section>
+</div>
+<script src="config.js"></script>
+<script src="dash.js"></script>
+<script src="loaders.js"></script>
+<script src="app.js"></script>
+<script>
+dash.draw('errors', (el) => {
+  const msgs = [];
+  for (const [id, name] of [['so_waiting', 'Source Transit'], ['space', 'CBM Project Warehouse']]) {
+    const d = dash.data(id);
+    if (d.status === 'missing') msgs.push(name + ': the published sheet link is not set yet (config.js).');
+    else if (d.status === 'error') msgs.push(name + ': ' + d.message);
+    else if (d.stale) msgs.push(name + ': the last refresh failed, showing the previous data. ' + d.message);
+  }
+  el.hidden = !msgs.length;
+  el.textContent = msgs.join('  ·  ');
+});
+dash.start();
+</script>
+</body>
+</html>
